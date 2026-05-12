@@ -1,0 +1,74 @@
+<div class="space-y-6">
+  <section class="rounded-2xl border border-slate-200 bg-white p-5">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p class="text-sm font-semibold text-slate-900">Citas</p>
+        <p class="text-xs text-slate-500">Seguimiento general de citas.</p>
+      </div>
+      <label class="text-sm font-medium text-slate-700">
+        Filtrar por fecha
+        <input
+          class="cf-input mt-2"
+          type="date"
+          [value]="filterDate()"
+          (change)="onFilterDateChange($event)"
+        />
+      </label>
+    </div>
+
+    @if (isLoadingCitas()) {
+      <p class="mt-4 text-sm text-slate-500">Cargando citas...</p>
+    }
+
+    @if (!isLoadingCitas()) {
+      <div class="mt-4 overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="text-xs uppercase tracking-[0.2em] text-slate-400">
+            <tr>
+              <th class="pb-3">Fecha</th>
+              <th class="pb-3">Hora</th>
+              <th class="pb-3">Paciente</th>
+              <th class="pb-3">Medico</th>
+              <th class="pb-3">Estado</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            @for (cita of pagedCitas(); track trackCita($index, cita)) {
+              <tr>
+                <td class="py-3 font-medium text-slate-900">{{ cita.fecha }}</td>
+                <td class="py-3 text-slate-600">{{ cita.hora }}</td>
+                <td class="py-3 text-slate-600">{{ cita.paciente?.nombre || 'Paciente' }}</td>
+                <td class="py-3 text-slate-600">{{ cita.medico?.data?.nombre || 'Medico' }}</td>
+                <td class="py-3 text-slate-600">{{ cita.estado }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        @if (!pagedCitas().length) {
+          <p class="mt-4 text-sm text-slate-500">No hay citas registradas.</p>
+        }
+      </div>
+
+      <div class="mt-4 flex items-center justify-between text-sm">
+        <button
+          class="cf-btn-ghost w-auto px-4"
+          type="button"
+          (click)="previousCitaPage()"
+          [disabled]="citaPage() === 1"
+        >
+          Anterior
+        </button>
+        <span class="text-slate-500">Pagina {{ citaPage() }} de {{ citaTotalPages() }}</span>
+        <button
+          class="cf-btn-ghost w-auto px-4"
+          type="button"
+          (click)="nextCitaPage()"
+          [disabled]="citaPage() === citaTotalPages()"
+        >
+          Siguiente
+        </button>
+      </div>
+    }
+  </section>
+</div>

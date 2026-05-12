@@ -1,0 +1,57 @@
+<div class="space-y-8">
+  <div class="space-y-2">
+    <p class="text-xs uppercase tracking-[0.3em] text-slate-400">Acceso</p>
+    <h1 class="cf-font-display text-3xl font-semibold text-slate-900 sm:text-4xl">Iniciar sesion</h1>
+    <p class="text-sm text-slate-500">
+      Ingresa tus credenciales para continuar con tu flujo clinico.
+    </p>
+  </div>
+
+  <form class="space-y-5" [formGroup]="form" (ngSubmit)="submit()">
+    <label class="block text-sm font-medium text-slate-700">
+      Correo o usuario
+      <input
+        class="cf-input mt-2"
+        type="text"
+        formControlName="identifier"
+        placeholder="tucorreo@careflow.com"
+      />
+    </label>
+
+    <label class="block text-sm font-medium text-slate-700">
+      Contrasena
+      <input
+        class="cf-input mt-2"
+        type="password"
+        formControlName="password"
+        placeholder="Tu contrasena"
+      />
+    </label>
+
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <label class="flex items-center gap-2 text-sm text-slate-600">
+        <input
+          class="h-4 w-4 rounded border-slate-300 text-[#00AEEF] focus:ring-[#00AEEF]/40"
+          type="checkbox"
+          formControlName="remember"
+        />
+        Recordarme
+      </label>
+
+      <a class="cf-link text-sm" routerLink="/auth/reset-password">Olvidaste tu contrasena?</a>
+    </div>
+
+    @if (errorMessage()) {
+      <p class="text-sm text-rose-600">{{ errorMessage() }}</p>
+    }
+
+    <button class="cf-btn-primary" type="submit" [disabled]="isLoading()">
+      {{ isLoading() ? 'Ingresando...' : 'Entrar' }}
+    </button>
+  </form>
+
+  <div class="rounded-2xl border border-slate-100 bg-slate-50/80 p-4 text-sm text-slate-600">
+    No tienes cuenta?
+    <a class="cf-link" routerLink="/auth/signup">Crear cuenta</a>
+  </div>
+</div>

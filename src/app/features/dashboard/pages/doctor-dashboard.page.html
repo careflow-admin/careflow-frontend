@@ -1,0 +1,149 @@
+<div class="space-y-6">
+  <section class="rounded-3xl border border-slate-200 bg-gradient-to-br from-sky-50 via-white to-emerald-50 p-6">
+    <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+      <div class="space-y-3">
+        <p class="text-xs uppercase tracking-[0.4em] text-slate-500">Panel medico</p>
+        <h1 class="cf-font-display text-3xl font-semibold text-slate-900">Control clinico de agenda</h1>
+        <p class="text-sm text-slate-600">
+          Prioriza solicitudes, confirma turnos y mantiene el flujo de pacientes.
+        </p>
+        <div class="flex flex-wrap gap-2 text-xs font-semibold text-slate-600">
+          <span class="rounded-full bg-white/80 px-3 py-1">Turno activo</span>
+          <span class="rounded-full bg-white/80 px-3 py-1">
+            Filtro: {{ filterDate() || 'Todas las fechas' }}
+          </span>
+        </div>
+      </div>
+
+      <div class="grid w-full gap-3 sm:grid-cols-2 lg:max-w-sm">
+        <div class="rounded-2xl border border-slate-200 bg-white/80 p-4">
+          <p class="text-xs uppercase tracking-[0.2em] text-slate-500">Total</p>
+          <p class="mt-2 text-2xl font-semibold text-slate-900">{{ totalCitas() }}</p>
+          <p class="text-xs text-slate-500">Agenda activa</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white/80 p-4">
+          <p class="text-xs uppercase tracking-[0.2em] text-slate-500">Pendientes</p>
+          <p class="mt-2 text-2xl font-semibold text-slate-900">{{ pendingCitas() }}</p>
+          <p class="text-xs text-slate-500">Por revisar</p>
+        </div>
+        <div class="rounded-2xl border border-emerald-200 bg-white/80 p-4">
+          <p class="text-xs uppercase tracking-[0.2em] text-emerald-700">Confirmadas</p>
+          <p class="mt-2 text-2xl font-semibold text-emerald-700">{{ confirmedCitas() }}</p>
+          <p class="text-xs text-emerald-600">Listas para atencion</p>
+        </div>
+        <div class="rounded-2xl border border-rose-200 bg-white/80 p-4">
+          <p class="text-xs uppercase tracking-[0.2em] text-rose-600">Rechazadas</p>
+          <p class="mt-2 text-2xl font-semibold text-rose-600">{{ rejectedCitas() }}</p>
+          <p class="text-xs text-rose-500">No confirmadas</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  @if (errorMessage()) {
+    <div class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div class="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+      {{ successMessage() }}
+    </div>
+  }
+
+  <div class="rounded-2xl border border-slate-200 bg-white p-5">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="text-xs uppercase tracking-[0.3em] text-slate-400">Agenda clinica</p>
+        <p class="text-sm font-semibold text-slate-900">Solicitudes de cita</p>
+        <p class="text-xs text-slate-500">Confirma o rechaza segun disponibilidad.</p>
+      </div>
+      <label class="text-sm font-medium text-slate-700">
+        Filtrar por fecha
+        <input
+          class="cf-input mt-2"
+          type="date"
+          [value]="filterDate()"
+          (change)="onFilterDateChange($event)"
+        />
+      </label>
+    </div>
+
+    @if (isLoadingCitas()) {
+      <p class="mt-4 text-sm text-slate-500">Cargando citas...</p>
+    }
+
+    @if (!isLoadingCitas()) {
+      <div class="mt-4 overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="text-xs uppercase tracking-[0.2em] text-slate-400">
+            <tr>
+              <th class="pb-3">Fecha</th>
+              <th class="pb-3">Hora</th>
+              <th class="pb-3">Paciente</th>
+              <th class="pb-3">Estado</th>
+              <th class="pb-3"></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            @for (cita of pagedCitas(); track trackCita($index, cita)) {
+              <tr>
+                <td class="py-3 font-medium text-slate-900">{{ cita.fecha }}</td>
+                <td class="py-3 text-slate-600">{{ cita.hora }}</td>
+                <td class="py-3 text-slate-600">{{ cita.paciente?.nombre || 'Paciente' }}</td>
+                <td class="py-3 text-slate-600">{{ cita.estado }}</td>
+                <td class="py-3 text-right">
+                  @if (cita.estado === 'pendiente') {
+                    <div class="flex flex-wrap justify-end gap-2">
+                      <button
+                        class="text-xs font-semibold text-emerald-600 cursor-pointer hover:text-emerald-800"
+                        type="button"
+                        [disabled]="pendingActionId() === (cita.id || cita.id_cita)"
+                        (click)="confirmarCita(cita)"
+                      >
+                        Confirmar
+                      </button>
+                      <button
+                        class="text-xs font-semibold text-rose-600 cursor-pointer hover:text-rose-800"
+                        type="button"
+                        [disabled]="pendingActionId() === (cita.id || cita.id_cita)"
+                        (click)="rechazarCita(cita)"
+                      >
+                        Rechazar
+                      </button>
+                    </div>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        @if (!pagedCitas().length) {
+          <p class="mt-4 text-sm text-slate-500">No hay citas asignadas.</p>
+        }
+      </div>
+
+      <div class="mt-4 flex items-center justify-between text-sm">
+        <button
+          class="cf-btn-ghost w-auto px-4"
+          type="button"
+          (click)="previousPage()"
+          [disabled]="currentPage() === 1"
+        >
+          Anterior
+        </button>
+        <span class="text-slate-500">Pagina {{ currentPage() }} de {{ totalPages() }}</span>
+        <button
+          class="cf-btn-ghost w-auto px-4"
+          type="button"
+          (click)="nextPage()"
+          [disabled]="currentPage() === totalPages()"
+        >
+          Siguiente
+        </button>
+      </div>
+    }
+  </div>
+</div>

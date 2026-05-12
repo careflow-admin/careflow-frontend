@@ -1,0 +1,63 @@
+<section class="relative min-h-dvh overflow-hidden bg-[#F4FBFD]">
+  <div class="pointer-events-none absolute -top-24 left-1/3 h-72 w-72 rounded-full bg-[#00AEEF]/20 blur-3xl"></div>
+  <div class="pointer-events-none absolute -bottom-28 right-0 h-80 w-80 rounded-full bg-[#7EE2C8]/30 blur-3xl"></div>
+
+  <div class="relative mx-auto flex min-h-dvh w-full max-w-6xl items-center px-4 py-10">
+    <div
+      class="grid w-full overflow-hidden rounded-[28px] bg-white/90 shadow-[0_30px_70px_-45px_rgba(2,31,54,0.6)] ring-1 ring-black/5 lg:grid-cols-[1.1fr_1fr]"
+    >
+      <aside class="relative flex flex-col justify-between gap-10 bg-[linear-gradient(140deg,_#0B2F3A_0%,_#0E3E52_55%,_#11627A_100%)] p-8 text-white sm:p-10">
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,_rgba(126,226,200,0.35),_transparent_60%)] opacity-50"></div>
+        <div class="relative z-10 space-y-8">
+          <div class="flex items-center gap-3">
+            <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/20">
+              <span class="cf-font-display text-lg font-semibold">CF</span>
+            </div>
+            <div>
+              <p class="text-[0.6rem] uppercase tracking-[0.35em] text-white/60">CareFlow</p>
+              <p class="cf-font-display text-2xl font-semibold">Clinica Digital</p>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <h1 class="cf-font-display text-3xl font-semibold leading-tight sm:text-4xl">
+              Acceso clinico seguro y sin fricciones
+            </h1>
+            <p class="text-sm text-white/70">
+              Centraliza historias, citas y teleconsulta con datos protegidos y una experiencia fluida.
+            </p>
+          </div>
+
+          <div class="space-y-3 text-sm text-white/70">
+            <div class="flex items-center gap-3">
+              <span class="h-2 w-2 rounded-full bg-[#7EE2C8]"></span>
+              Historial clinico siempre disponible
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="h-2 w-2 rounded-full bg-[#00AEEF]"></span>
+              Encriptacion y control de acceso
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="h-2 w-2 rounded-full bg-white/60"></span>
+              Equipos alineados en tiempo real
+            </div>
+          </div>
+        </div>
+
+        <div class="relative z-10 rounded-2xl border border-white/15 bg-white/10 p-4">
+          <p class="text-sm text-white/80">
+            La atencion mejora cuando cada paso se ve claro
+          </p>
+          <div class="mt-3 flex items-center gap-2 text-xs text-white/60">
+            <span class="inline-flex h-2 w-2 rounded-full bg-[#00AEEF]"></span>
+            Disponible 24/7 para tu equipo
+          </div>
+        </div>
+      </aside>
+
+      <div class="relative flex flex-col justify-center bg-white p-6 sm:p-10">
+        <router-outlet></router-outlet>
+      </div>
+    </div>
+  </div>
+</section>
