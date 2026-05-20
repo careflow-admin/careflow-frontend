@@ -1,0 +1,449 @@
+<div class="space-y-6">
+  <section class="rounded-3xl border border-slate-200 bg-gradient-to-br from-sky-50 via-white to-emerald-50 p-6">
+    <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+      <div class="space-y-3">
+        <p class="text-xs uppercase tracking-[0.4em] text-slate-500">Panel medico</p>
+        <h1 class="cf-font-display text-3xl font-semibold text-slate-900">Historial clinico</h1>
+        <p class="text-sm text-slate-600">
+          Registra diagnosticos y asigna medicamentos para cada paciente.
+        </p>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white/80 px-4 py-3 text-xs text-slate-600">
+        @if (selectedCita(); as cita) {
+          Paciente: {{ cita.paciente?.nombre || 'Paciente' }} · {{ cita.fecha }} {{ cita.hora }}
+        } @else {
+          Selecciona una cita para comenzar
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="rounded-2xl border border-slate-200 bg-white p-5">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="text-xs uppercase tracking-[0.3em] text-slate-400">Agenda clinica</p>
+        <p class="text-sm font-semibold text-slate-900">Citas del paciente</p>
+        <p class="text-xs text-slate-500">Selecciona una cita para ver su historial.</p>
+      </div>
+      <label class="text-sm font-medium text-slate-700">
+        Filtrar por fecha
+        <input
+          class="cf-input mt-2"
+          type="date"
+          [value]="filterDate()"
+          (change)="onFilterDateChange($event)"
+        />
+      </label>
+    </div>
+
+    @if (isLoadingCitas()) {
+      <p class="mt-4 text-sm text-slate-500">Cargando citas...</p>
+    }
+
+    @if (!isLoadingCitas()) {
+      <div class="mt-4 overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="text-xs uppercase tracking-[0.2em] text-slate-400">
+            <tr>
+              <th class="pb-3">Fecha</th>
+              <th class="pb-3">Hora</th>
+              <th class="pb-3">Paciente</th>
+              <th class="pb-3">Estado</th>
+              <th class="pb-3 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            @for (cita of pagedCitas(); track trackCita($index, cita)) {
+              <tr
+                [class.bg-emerald-50]="selectedCitaId() === (cita.id || cita.id_cita)"
+                [class.shadow-sm]="selectedCitaId() === (cita.id || cita.id_cita)"
+              >
+                <td
+                  class="py-3 font-medium text-slate-900"
+                  [class.border-l-4]="selectedCitaId() === (cita.id || cita.id_cita)"
+                  [class.border-emerald-500]="selectedCitaId() === (cita.id || cita.id_cita)"
+                  [class.pl-4]="selectedCitaId() === (cita.id || cita.id_cita)"
+                >
+                  {{ cita.fecha }}
+                </td>
+                <td class="py-3 text-slate-600">{{ cita.hora }}</td>
+                <td class="py-3 text-slate-600">{{ cita.paciente?.nombre || 'Paciente' }}</td>
+                <td class="py-3 text-slate-600">{{ cita.estado }}</td>
+                <td class="py-3 text-right">
+                  @if (selectedCitaId() === (cita.id || cita.id_cita)) {
+                    <span
+                      class="mr-2 inline-flex items-center rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-semibold text-emerald-700"
+                    >
+                      Seleccionada
+                    </span>
+                  }
+                  <button
+                    class="text-xs font-semibold text-slate-700 cursor-pointer hover:text-slate-900"
+                    type="button"
+                    (click)="selectCita(cita)"
+                  >
+                    Seleccionar
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        @if (!pagedCitas().length) {
+          <p class="mt-4 text-sm text-slate-500">No hay citas asignadas.</p>
+        }
+      </div>
+
+      <div class="mt-4 flex items-center justify-between text-sm">
+        <button
+          class="cf-btn-ghost w-auto px-4"
+          type="button"
+          (click)="previousPage()"
+          [disabled]="currentPage() === 1"
+        >
+          Anterior
+        </button>
+        <span class="text-slate-500">Pagina {{ currentPage() }} de {{ totalPages() }}</span>
+        <button
+          class="cf-btn-ghost w-auto px-4"
+          type="button"
+          (click)="nextPage()"
+          [disabled]="currentPage() === totalPages()"
+        >
+          Siguiente
+        </button>
+      </div>
+    }
+  </section>
+
+  <section class="rounded-2xl border border-slate-200 bg-white p-5">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p class="text-sm font-semibold text-slate-900">Historial clinico</p>
+        <p class="text-xs text-slate-500">Crea historiales y asigna medicamentos al paciente.</p>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs text-slate-500">
+        @if (selectedCita(); as cita) {
+          Paciente: {{ cita.paciente?.nombre || 'Paciente' }} · {{ cita.fecha }} {{ cita.hora }}
+        } @else {
+          Selecciona una cita
+        }
+      </div>
+    </div>
+
+    @if (historialSuccessMessage()) {
+      <div class="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+        {{ historialSuccessMessage() }}
+      </div>
+    }
+
+    @if (historialLocalError()) {
+      <div class="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        {{ historialLocalError() }}
+      </div>
+    }
+
+    @if (historialErrorMessage()) {
+      <div class="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        {{ historialErrorMessage() }}
+      </div>
+    }
+
+    @if (recetaSuccessMessage()) {
+      <div class="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+        {{ recetaSuccessMessage() }}
+      </div>
+    }
+
+    @if (recetaLocalError()) {
+      <div class="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        {{ recetaLocalError() }}
+      </div>
+    }
+
+    @if (recetaErrorMessage()) {
+      <div class="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        {{ recetaErrorMessage() }}
+      </div>
+    }
+
+    @if (!selectedCita()) {
+      <p class="mt-4 text-sm text-slate-500">Selecciona una cita para gestionar el historial clinico.</p>
+    }
+
+    @if (selectedCita()) {
+      <div class="mt-4 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+        <div class="space-y-4">
+          <form class="space-y-4" [formGroup]="historialForm" (ngSubmit)="submitHistorial()">
+            <div class="grid gap-4 md:grid-cols-2">
+              <label class="block text-sm font-medium text-slate-700 md:col-span-2">
+                Motivo
+                <input class="cf-input mt-2" type="text" formControlName="motivo" placeholder="Ej: Control general" />
+              </label>
+
+              <label class="block text-sm font-medium text-slate-700 md:col-span-2">
+                Sintomas
+                <textarea
+                  class="cf-input mt-2 min-h-[90px]"
+                  formControlName="sintomas"
+                  placeholder="Sintomas principales"
+                ></textarea>
+              </label>
+
+              <label class="block text-sm font-medium text-slate-700 md:col-span-2">
+                Diagnostico
+                <textarea
+                  class="cf-input mt-2 min-h-[90px]"
+                  formControlName="diagnostico"
+                  placeholder="Diagnostico principal"
+                ></textarea>
+              </label>
+
+              <label class="block text-sm font-medium text-slate-700 md:col-span-2">
+                Observaciones
+                <textarea
+                  class="cf-input mt-2 min-h-[90px]"
+                  formControlName="observaciones"
+                  placeholder="Observaciones generales"
+                ></textarea>
+              </label>
+
+              <label class="block text-sm font-medium text-slate-700 md:col-span-2">
+                Tratamiento
+                <textarea
+                  class="cf-input mt-2 min-h-[90px]"
+                  formControlName="tratamiento"
+                  placeholder="Tratamiento indicado"
+                ></textarea>
+              </label>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <label class="flex items-center gap-2 text-sm text-slate-700">
+                <input
+                  class="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                  type="checkbox"
+                  [checked]="assignReceta()"
+                  (change)="toggleAssignReceta($event)"
+                />
+                Asignar medicamento despues de guardar
+              </label>
+              <button class="cf-btn-primary" type="submit" [disabled]="isSavingHistorial()">
+                {{ isSavingHistorial() ? 'Guardando...' : editingHistorial() ? 'Actualizar historial' : 'Crear historial' }}
+              </button>
+              @if (editingHistorial()) {
+                <button class="cf-btn-ghost" type="button" (click)="cancelHistorialEdit()">
+                  Cancelar edicion
+                </button>
+              }
+            </div>
+          </form>
+
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p class="text-sm font-semibold text-slate-900">Historiales existentes</p>
+                <p class="text-xs text-slate-500">Selecciona uno para asignar recetas.</p>
+              </div>
+              <span class="text-xs text-slate-500">{{ historiales().length }} registros</span>
+            </div>
+
+            @if (isLoadingHistoriales()) {
+              <p class="mt-3 text-sm text-slate-500">Cargando historiales...</p>
+            }
+
+            @if (!isLoadingHistoriales()) {
+              <div class="mt-3 space-y-3">
+                @for (historial of historiales(); track trackHistorial($index, historial)) {
+                  <div
+                    class="rounded-2xl border px-4 py-3"
+                    [class.border-slate-900]="selectedHistorialId() === (historial.id || historial.id_historial)"
+                    [class.bg-white]="selectedHistorialId() === (historial.id || historial.id_historial)"
+                    [class.border-slate-200]="selectedHistorialId() !== (historial.id || historial.id_historial)"
+                  >
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p class="text-sm font-semibold text-slate-900">{{ getHistorialTitle(historial) }}</p>
+                        <p class="text-xs text-slate-500">Fecha: {{ getHistorialFecha(historial) }}</p>
+                      </div>
+                      <div class="flex flex-wrap gap-2">
+                        <button
+                          class="text-xs font-semibold text-slate-700"
+                          type="button"
+                          (click)="selectHistorial(historial)"
+                        >
+                          Seleccionar
+                        </button>
+                        <button
+                          class="text-xs font-semibold text-emerald-600"
+                          type="button"
+                          (click)="editHistorial(historial)"
+                        >
+                          Editar
+                        </button>
+                      </div>
+                    </div>
+                    <p class="mt-2 text-xs text-slate-500">{{ historial.diagnostico || 'Sin diagnostico registrado.' }}</p>
+                  </div>
+                }
+              </div>
+
+              @if (!historiales().length) {
+                <p class="mt-3 text-sm text-slate-500">No hay historiales registrados.</p>
+              }
+            }
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          @if (!selectedHistorial()) {
+            <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500">
+              Selecciona un historial para asignar medicamentos.
+            </div>
+          }
+
+          @if (selectedHistorial()) {
+            <form class="space-y-4" [formGroup]="recetaForm" (ngSubmit)="submitReceta()">
+              <label class="block text-sm font-medium text-slate-700">
+                Medicamento
+                <select
+                  class="cf-input mt-2"
+                  formControlName="medicamento_id"
+                  [disabled]="!canAssignReceta()"
+                  (change)="onMedicamentoChange($event)"
+                >
+                  <option value="">Selecciona</option>
+                  @for (medicamento of medicamentos(); track medicamento.nombre) {
+                    <option [value]="medicamento.id || medicamento.id_medicamento">{{ medicamento.nombre }}</option>
+                  }
+                </select>
+              </label>
+
+              @if (isLoadingMedicamentos()) {
+                <p class="text-xs text-slate-500">Cargando medicamentos...</p>
+              }
+
+              <div class="grid gap-4 md:grid-cols-2">
+                <label class="block text-sm font-medium text-slate-700">
+                  Dosis
+                  <select class="cf-input mt-2" formControlName="dosis" [disabled]="!canEditRecetaFields()">
+                    <option value="">Selecciona dosis</option>
+                    @for (option of filteredDosisOptions(); track option.value) {
+                      <option [value]="option.value">{{ option.label }}</option>
+                    }
+                  </select>
+                </label>
+                <label class="block text-sm font-medium text-slate-700">
+                  Frecuencia
+                  <select class="cf-input mt-2" formControlName="frecuencia" [disabled]="!canEditRecetaFields()">
+                    <option value="">Selecciona frecuencia</option>
+                    @for (option of frecuenciaOptions; track option.value) {
+                      <option [value]="option.value">{{ option.label }}</option>
+                    }
+                  </select>
+                </label>
+                <label class="block text-sm font-medium text-slate-700">
+                  Duracion
+                  <select class="cf-input mt-2" formControlName="duracion" [disabled]="!canEditRecetaFields()">
+                    <option value="">Selecciona duracion</option>
+                    @for (option of duracionOptions; track option.value) {
+                      <option [value]="option.value">{{ option.label }}</option>
+                    }
+                  </select>
+                </label>
+                <label class="block text-sm font-medium text-slate-700">
+                  Indicaciones
+                  <input
+                    class="cf-input mt-2"
+                    type="text"
+                    formControlName="indicaciones"
+                    [disabled]="!canEditRecetaFields()"
+                  />
+                </label>
+              </div>
+
+              <button
+                class="cf-btn-primary"
+                type="submit"
+                [disabled]="!canAssignReceta() || recetaForm.invalid || isSavingReceta()"
+              >
+                {{ isSavingReceta() ? 'Asignando...' : 'Asignar medicamento' }}
+              </button>
+            </form>
+          }
+
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p class="text-sm font-semibold text-slate-900">Recetas registradas</p>
+                <p class="text-xs text-slate-500">Medicamentos asociados al historial.</p>
+              </div>
+              <span class="text-xs text-slate-500">{{ recetas().length }} recetas</span>
+            </div>
+
+            @if (!selectedHistorial()) {
+              <p class="mt-3 text-sm text-slate-500">Selecciona un historial para ver recetas.</p>
+            }
+
+            @if (selectedHistorial()) {
+              @if (isLoadingRecetas()) {
+                <p class="mt-3 text-sm text-slate-500">Cargando recetas...</p>
+              }
+
+              @if (!isLoadingRecetas()) {
+                <div class="mt-3 space-y-3">
+                  @for (receta of recetas(); track trackReceta($index, receta)) {
+                    <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3">
+                      <div class="flex items-start justify-between gap-3">
+                        <div>
+                          <p class="text-sm font-semibold text-slate-900">{{ getMedicamentoName(receta) }}</p>
+                          <p class="text-xs text-slate-500">
+                            {{ receta.dosis || 'Sin dosis' }} · {{ receta.frecuencia || 'Sin frecuencia' }}
+                          </p>
+                        </div>
+                        <button
+                          class="text-xs font-semibold text-rose-600"
+                          type="button"
+                          [disabled]="isDeletingReceta()"
+                          (click)="deleteReceta(receta)"
+                        >
+                          Eliminar
+                        </button>
+                      </div>
+                      <p class="mt-2 text-xs text-slate-500">{{ receta.indicaciones || 'Sin indicaciones.' }}</p>
+                    </div>
+                  }
+                </div>
+
+                @if (!recetas().length) {
+                  <p class="mt-3 text-sm text-slate-500">No hay recetas registradas.</p>
+                }
+              }
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </section>
+
+  @if (showNoRecetaModal()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center px-4">
+      <div class="absolute inset-0 bg-slate-900/40"></div>
+      <div class="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+        <h2 class="text-lg font-semibold text-slate-900">Continuar sin medicamento</h2>
+        <p class="mt-2 text-sm text-slate-600">
+          No seleccionaste la opcion de asignar medicamento. Puedes continuar sin receta o cancelar para marcarla.
+        </p>
+        <div class="mt-5 flex flex-wrap justify-end gap-2">
+          <button class="cf-btn-ghost" type="button" (click)="cancelHistorialWithoutReceta()">
+            Cancelar
+          </button>
+          <button class="cf-btn-primary" type="button" (click)="confirmHistorialWithoutReceta()">
+            Continuar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
