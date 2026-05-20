@@ -9,6 +9,7 @@ import { AdminUsuariosPageComponent } from './pages/admin-usuarios.page';
 import { AdminCitasPageComponent } from './pages/admin-citas.page';
 import { AdminMetricasPageComponent } from './pages/admin-metricas.page';
 import { DoctorDashboardPageComponent } from './pages/doctor-dashboard.page';
+import { DoctorHistorialPageComponent } from './pages/doctor-historial.page';
 import { PacienteDashboardPageComponent } from './pages/paciente-dashboard.page';
 
 export const routes: Routes = [
@@ -30,6 +31,12 @@ export const routes: Routes = [
 			{
 				path: 'doctor',
 				component: DoctorDashboardPageComponent,
+				canActivate: [roleGuard],
+				data: { roles: ['medico'] }
+			},
+			{
+				path: 'doctor/historial',
+				component: DoctorHistorialPageComponent,
 				canActivate: [roleGuard],
 				data: { roles: ['medico'] }
 			},
