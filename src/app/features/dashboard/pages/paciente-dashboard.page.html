@@ -192,4 +192,136 @@
       </div>
     }
   </div>
+
+  <section class="rounded-2xl border border-slate-200 bg-white p-5">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p class="text-sm font-semibold text-slate-900">Historial clinico</p>
+        <p class="text-xs text-slate-500">Registros de consultas y evaluaciones.</p>
+      </div>
+      <span class="text-xs text-slate-500">{{ historiales().length }} registros</span>
+    </div>
+
+    @if (historialErrorMessage()) {
+      <div class="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        {{ historialErrorMessage() }}
+      </div>
+    }
+
+    @if (isLoadingHistoriales()) {
+      <p class="mt-4 text-sm text-slate-500">Cargando historial clinico...</p>
+    }
+
+    @if (!isLoadingHistoriales()) {
+      <div class="mt-4 grid gap-4 lg:grid-cols-[1.05fr_1.4fr]">
+        <div class="space-y-3">
+          @for (historial of historiales(); track trackHistorial($index, historial)) {
+            <button
+              class="w-full rounded-2xl border px-4 py-3 text-left transition"
+              type="button"
+              [class.border-slate-200]="selectedHistorialId() !== (historial.id || historial.id_historial)"
+              [class.bg-slate-50]="selectedHistorialId() === (historial.id || historial.id_historial)"
+              [class.border-slate-900]="selectedHistorialId() === (historial.id || historial.id_historial)"
+              (click)="selectHistorial(historial)"
+            >
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="text-sm font-semibold text-slate-900">{{ getHistorialTitle(historial) }}</p>
+                  <p class="text-xs text-slate-500">Medico: {{ getHistorialMedico(historial) }}</p>
+                </div>
+                <span class="text-xs text-slate-400">{{ getHistorialFecha(historial) }}</span>
+              </div>
+              @if (getHistorialResumen(historial)) {
+                <p class="mt-2 text-xs text-slate-500">{{ getHistorialResumen(historial) }}</p>
+              }
+            </button>
+          }
+
+          @if (!historiales().length) {
+            <p class="text-sm text-slate-500">Aun no hay historiales registrados.</p>
+          }
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+          @if (selectedHistorial(); as historial) {
+            <div class="space-y-3">
+              <div>
+                <p class="text-xs uppercase tracking-[0.2em] text-slate-400">Detalle</p>
+                <p class="text-sm font-semibold text-slate-900">{{ getHistorialTitle(historial) }}</p>
+                <p class="text-xs text-slate-500">Fecha: {{ getHistorialFecha(historial) }}</p>
+              </div>
+
+              <div class="grid gap-3 text-sm text-slate-700">
+                <div>
+                  <p class="text-xs uppercase tracking-[0.2em] text-slate-400">Diagnostico</p>
+                  <p>{{ historial.diagnostico || 'Sin diagnostico registrado.' }}</p>
+                </div>
+                <div>
+                  <p class="text-xs uppercase tracking-[0.2em] text-slate-400">Motivo</p>
+                  <p>{{ historial.motivo || 'Sin motivo adicional.' }}</p>
+                </div>
+                <div>
+                  <p class="text-xs uppercase tracking-[0.2em] text-slate-400">Notas</p>
+                  <p>{{ historial.notas || 'Sin notas adicionales.' }}</p>
+                </div>
+              </div>
+            </div>
+          } @else {
+            <p class="text-sm text-slate-500">Selecciona un historial para ver el detalle.</p>
+          }
+        </div>
+      </div>
+    }
+  </section>
+
+  <section class="rounded-2xl border border-slate-200 bg-white p-5">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p class="text-sm font-semibold text-slate-900">Medicamentos asignados</p>
+        <p class="text-xs text-slate-500">Basado en el historial seleccionado.</p>
+      </div>
+      <span class="text-xs text-slate-500">{{ recetas().length }} recetas</span>
+    </div>
+
+    @if (!selectedHistorial()) {
+      <p class="mt-4 text-sm text-slate-500">Selecciona un historial para ver las recetas asociadas.</p>
+    }
+
+    @if (selectedHistorial()) {
+      @if (isLoadingRecetas() || isLoadingMedicamentos()) {
+        <p class="mt-4 text-sm text-slate-500">Cargando medicamentos...</p>
+      }
+
+      @if (!isLoadingRecetas() && !isLoadingMedicamentos()) {
+        <div class="mt-4 overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="text-xs uppercase tracking-[0.2em] text-slate-400">
+              <tr>
+                <th class="pb-3">Medicamento</th>
+                <th class="pb-3">Dosis</th>
+                <th class="pb-3">Frecuencia</th>
+                <th class="pb-3">Duracion</th>
+                <th class="pb-3">Indicaciones</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              @for (receta of recetas(); track trackReceta($index, receta)) {
+                <tr>
+                  <td class="py-3 font-medium text-slate-900">{{ getMedicamentoName(receta) }}</td>
+                  <td class="py-3 text-slate-600">{{ receta.dosis || '-' }}</td>
+                  <td class="py-3 text-slate-600">{{ receta.frecuencia || '-' }}</td>
+                  <td class="py-3 text-slate-600">{{ receta.duracion || '-' }}</td>
+                  <td class="py-3 text-slate-600">{{ receta.indicaciones || '-' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+
+          @if (!recetas().length) {
+            <p class="mt-4 text-sm text-slate-500">No hay recetas registradas para este historial.</p>
+          }
+        </div>
+      }
+    }
+  </section>
 </div>

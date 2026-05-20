@@ -9,11 +9,17 @@ import { EspecialidadService } from '../../../core/services/especialidad.service
 import { HorarioService } from '../../../core/services/horario.service';
 import { MedicoService } from '../../../core/services/medico.service';
 import { CurrentUserService } from '../../../core/services/current-user.service';
+import { HistorialClinicoService } from '../../../core/services/historial-clinico.service';
+import { MedicamentoService } from '../../../core/services/medicamento.service';
+import { RecetaMedicaService } from '../../../core/services/receta-medica.service';
 import type { Cita, CitaCreatePayload, CitaEstado } from '../../../core/interfaces/cita';
 import type { Especialidad } from '../../../core/interfaces/especialidad';
 import type { HorarioDisponibilidad } from '../../../core/interfaces/horario';
 import type { Medico } from '../../../core/interfaces/medico';
 import type { Usuario } from '../../../core/interfaces/usuario';
+import type { HistorialClinico } from '../../../core/interfaces/historial-clinico';
+import type { Medicamento } from '../../../core/interfaces/medicamento';
+import type { RecetaMedica } from '../../../core/interfaces/receta-medica';
 
 @Component({
   selector: 'cf-paciente-dashboard',
@@ -29,6 +35,9 @@ export class PacienteDashboardPageComponent {
   private readonly horarioService = inject(HorarioService);
   private readonly medicoService = inject(MedicoService);
   private readonly currentUser = inject(CurrentUserService);
+  private readonly historialClinicoService = inject(HistorialClinicoService);
+  private readonly medicamentoService = inject(MedicamentoService);
+  private readonly recetaMedicaService = inject(RecetaMedicaService);
 
   protected readonly showForm = signal(false);
   protected readonly filterDate = signal('');
@@ -39,6 +48,7 @@ export class PacienteDashboardPageComponent {
   protected readonly selectedEspecialidadId = signal<number | null>(null);
   protected readonly selectedMedicoId = signal<number | null>(null);
   protected readonly selectedFecha = signal<string | null>(null);
+  protected readonly selectedHistorialId = signal<number | null>(null);
   protected readonly canSelectMedico = computed(() => this.selectedEspecialidadId() !== null);
   protected readonly canSelectFecha = computed(() => this.selectedMedicoId() !== null);
   protected readonly canSelectHora = computed(() => this.selectedFecha() !== null);
@@ -70,6 +80,9 @@ export class PacienteDashboardPageComponent {
   private readonly createRequest = signal<CitaCreatePayload | null>(null);
   private readonly createHandled = signal(false);
   private readonly updateRequest = signal<{ id: number; estado: CitaEstado } | null>(null);
+  private readonly historialesRequest = signal<{ pacienteId: number; nonce: number } | null>(null);
+  private readonly recetasRequest = signal<{ historialId: number; nonce: number } | null>(null);
+  private readonly medicamentosRequest = signal(false);
 
   protected readonly citasResource = rxResource<
     Cita[] | null,
@@ -114,17 +127,59 @@ export class PacienteDashboardPageComponent {
       params ? this.citaService.update(params.id, { estado: params.estado }) : of(null)
   });
 
+  protected readonly historialesResource = rxResource<
+    HistorialClinico[] | null,
+    { pacienteId: number; nonce: number } | null
+  >({
+    params: () => this.historialesRequest(),
+    defaultValue: null,
+    stream: ({ params }) =>
+      params ? this.historialClinicoService.getAll({ pacienteId: params.pacienteId }) : of(null)
+  });
+
+  protected readonly recetasResource = rxResource<
+    RecetaMedica[] | null,
+    { historialId: number; nonce: number } | null
+  >({
+    params: () => this.recetasRequest(),
+    defaultValue: null,
+    stream: ({ params }) =>
+      params ? this.recetaMedicaService.getAll({ historialId: params.historialId }) : of(null)
+  });
+
+  protected readonly medicamentosResource = rxResource<Medicamento[] | null, boolean>({
+    params: () => this.medicamentosRequest(),
+    defaultValue: null,
+    stream: ({ params }) => (params ? this.medicamentoService.getAll() : of(null))
+  });
+
   protected readonly isLoadingCitas = this.citasResource.isLoading;
   protected readonly isLoadingCatalog = computed(
     () => this.especialidadesResource.isLoading() || this.medicosResource.isLoading()
   );
   protected readonly isLoadingDisponibilidad = this.disponibilidadResource.isLoading;
   protected readonly isCreating = this.createResource.isLoading;
+  protected readonly isLoadingHistoriales = this.historialesResource.isLoading;
+  protected readonly isLoadingRecetas = this.recetasResource.isLoading;
+  protected readonly isLoadingMedicamentos = this.medicamentosResource.isLoading;
 
   protected readonly citas = computed(() => this.citasResource.value() ?? []);
   protected readonly especialidades = computed(() => this.especialidadesResource.value() ?? []);
   protected readonly medicos = computed(() => this.medicosResource.value() ?? []);
   protected readonly disponibilidad = computed(() => this.disponibilidadResource.value() ?? []);
+  protected readonly historiales = computed(() => this.sortHistoriales(this.historialesResource.value() ?? []));
+  protected readonly recetas = computed(() => this.recetasResource.value() ?? []);
+  protected readonly medicamentos = computed(() => this.medicamentosResource.value() ?? []);
+  protected readonly selectedHistorial = computed(() => this.findSelectedHistorial());
+  protected readonly medicamentoCatalog = computed(() => this.buildMedicamentoCatalog(this.medicamentos()));
+  protected readonly historialErrorMessage = computed(() => {
+    const error =
+      this.historialesResource.error() ??
+      this.recetasResource.error() ??
+      this.medicamentosResource.error();
+
+    return error ? this.getErrorMessage(error) : null;
+  });
 
   protected readonly filteredMedicos = computed(() => {
     const selectedId = this.selectedEspecialidadId();
@@ -169,6 +224,39 @@ export class PacienteDashboardPageComponent {
     const userId = this.userId();
     if (userId) {
       this.citasRequest.set({ userId, nonce: Date.now() });
+    }
+  });
+
+  private readonly historialInitEffect = effect(() => {
+    const userId = this.userId();
+    if (userId) {
+      this.historialesRequest.set({ pacienteId: userId, nonce: Date.now() });
+      this.medicamentosRequest.set(true);
+    }
+  });
+
+  private readonly selectedHistorialEffect = effect(() => {
+    const items = this.historiales();
+    const currentId = this.selectedHistorialId();
+
+    if (!items.length) {
+      this.selectedHistorialId.set(null);
+      return;
+    }
+
+    const isValid = currentId !== null && items.some((item) => this.resolveHistorialId(item) === currentId);
+    if (!isValid) {
+      const nextId = this.resolveHistorialId(items[0]);
+      if (nextId) {
+        this.selectedHistorialId.set(nextId);
+      }
+    }
+  });
+
+  private readonly recetasEffect = effect(() => {
+    const historialId = this.selectedHistorialId();
+    if (historialId) {
+      this.recetasRequest.set({ historialId, nonce: Date.now() });
     }
   });
 
@@ -339,6 +427,74 @@ export class PacienteDashboardPageComponent {
     return this.resolveCitaId(cita) ?? 0;
   }
 
+  protected selectHistorial(historial: HistorialClinico): void {
+    const id = this.resolveHistorialId(historial);
+    if (id) {
+      this.selectedHistorialId.set(id);
+    }
+  }
+
+  protected trackHistorial(_: number, historial: HistorialClinico): number {
+    return this.resolveHistorialId(historial) ?? 0;
+  }
+
+  protected trackReceta(_: number, receta: RecetaMedica): number {
+    return this.resolveRecetaId(receta) ?? 0;
+  }
+
+  protected getHistorialTitle(historial: HistorialClinico): string {
+    const diagnostico = historial.diagnostico?.trim();
+    if (diagnostico) {
+      return diagnostico;
+    }
+
+    const motivo = historial.motivo?.trim();
+    if (motivo) {
+      return motivo;
+    }
+
+    return 'Consulta clinica';
+  }
+
+  protected getHistorialFecha(historial: HistorialClinico): string {
+    return this.resolveHistorialFecha(historial);
+  }
+
+  protected getHistorialMedico(historial: HistorialClinico): string {
+    const nombre = historial.medico?.data?.nombre;
+    if (nombre) {
+      return nombre;
+    }
+
+    const medicoId = this.resolveHistorialMedicoId(historial);
+    return medicoId ? `Medico #${medicoId}` : 'Medico asignado';
+  }
+
+  protected getHistorialResumen(historial: HistorialClinico): string | null {
+    const notas = historial.notas?.trim();
+    if (notas) {
+      return notas;
+    }
+
+    const motivo = historial.motivo?.trim();
+    if (motivo) {
+      return motivo;
+    }
+
+    return null;
+  }
+
+  protected getMedicamentoName(receta: RecetaMedica): string {
+    const fromReceta = receta.medicamento?.nombre;
+    if (fromReceta) {
+      return fromReceta;
+    }
+
+    const id = this.resolveRecetaMedicamentoId(receta);
+    const catalog = id ? this.medicamentoCatalog().get(id) : null;
+    return catalog?.nombre ?? (id ? `Medicamento #${id}` : 'Medicamento');
+  }
+
   private refreshCitas(): void {
     const current = this.citasRequest();
     if (current) {
@@ -373,6 +529,91 @@ export class PacienteDashboardPageComponent {
 
     const value = typeof raw === 'string' ? Number(raw) : raw;
     return Number.isFinite(value) ? value : null;
+  }
+
+  private findSelectedHistorial(): HistorialClinico | null {
+    const id = this.selectedHistorialId();
+    if (!id) {
+      return null;
+    }
+
+    return this.historiales().find((item) => this.resolveHistorialId(item) === id) ?? null;
+  }
+
+  private buildMedicamentoCatalog(medicamentos: Medicamento[]): Map<number, Medicamento> {
+    const catalog = new Map<number, Medicamento>();
+    for (const medicamento of medicamentos) {
+      const id = this.resolveMedicamentoId(medicamento);
+      if (id) {
+        catalog.set(id, medicamento);
+      }
+    }
+    return catalog;
+  }
+
+  private sortHistoriales(items: HistorialClinico[]): HistorialClinico[] {
+    return [...items].sort((a, b) => this.resolveHistorialTimestamp(b) - this.resolveHistorialTimestamp(a));
+  }
+
+  private resolveHistorialId(historial: HistorialClinico): number | null {
+    return historial.id ?? historial.id_historial ?? null;
+  }
+
+  private resolveHistorialMedicoId(historial: HistorialClinico): number | null {
+    return historial.medico_id ?? historial.id_medico ?? null;
+  }
+
+  private resolveRecetaId(receta: RecetaMedica): number | null {
+    return receta.id ?? receta.id_receta ?? null;
+  }
+
+  private resolveRecetaMedicamentoId(receta: RecetaMedica): number | null {
+    return receta.id_medicamento ?? receta.medicamento_id ?? null;
+  }
+
+  private resolveMedicamentoId(medicamento: Medicamento): number | null {
+    return medicamento.id ?? medicamento.id_medicamento ?? null;
+  }
+
+  private resolveHistorialFecha(historial: HistorialClinico): string {
+    const raw = this.resolveHistorialRawFecha(historial);
+    if (!raw) {
+      return 'Sin fecha';
+    }
+
+    const parsed = new Date(raw);
+    if (Number.isNaN(parsed.getTime())) {
+      return raw;
+    }
+
+    return this.formatDate(parsed);
+  }
+
+  private resolveHistorialTimestamp(historial: HistorialClinico): number {
+    const raw = this.resolveHistorialRawFecha(historial);
+    if (!raw) {
+      return 0;
+    }
+
+    const parsed = Date.parse(raw);
+    return Number.isNaN(parsed) ? 0 : parsed;
+  }
+
+  private resolveHistorialRawFecha(historial: HistorialClinico): string | null {
+    const raw = (historial as {
+      fecha?: string;
+      fecha_consulta?: string;
+      created_at?: string;
+      updated_at?: string;
+    }).fecha;
+
+    return (
+      raw ??
+      (historial as { fecha_consulta?: string }).fecha_consulta ??
+      (historial as { created_at?: string }).created_at ??
+      (historial as { updated_at?: string }).updated_at ??
+      null
+    );
   }
 
   private buildAvailableDates(disponibilidad: HorarioDisponibilidad[]): string[] {
