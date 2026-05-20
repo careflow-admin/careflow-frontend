@@ -1,7 +1,7 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
-import { HttpErrorResponse } from '@angular/common/http';
 
 import { CitaService } from '../../../core/services/cita.service';
 import { CurrentUserService } from '../../../core/services/current-user.service';
