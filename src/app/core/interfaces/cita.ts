@@ -7,7 +7,9 @@ export interface Cita {
   id?: number;
   id_cita?: number;
   paciente_id: number;
+  id_paciente?: number;
   medico_id: number;
+  id_medico?: number;
   fecha: string;
   hora: string;
   estado: CitaEstado;
