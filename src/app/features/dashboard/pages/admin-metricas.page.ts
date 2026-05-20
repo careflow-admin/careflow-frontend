@@ -5,8 +5,14 @@ import { of } from 'rxjs';
 
 import { CitaService } from '../../../core/services/cita.service';
 import { UsuarioService } from '../../../core/services/usuario.service';
+import { HistorialClinicoService } from '../../../core/services/historial-clinico.service';
+import { MedicamentoService } from '../../../core/services/medicamento.service';
+import { RecetaMedicaService } from '../../../core/services/receta-medica.service';
 import type { Cita, CitaEstado } from '../../../core/interfaces/cita';
 import type { Usuario, UserRole } from '../../../core/interfaces/usuario';
+import type { HistorialClinico } from '../../../core/interfaces/historial-clinico';
+import type { Medicamento } from '../../../core/interfaces/medicamento';
+import type { RecetaMedica } from '../../../core/interfaces/receta-medica';
 
 type KpiCard = {
   label: string;
@@ -28,6 +34,13 @@ type CapacityItem = {
   description: string;
 };
 
+type TopMedicamento = {
+  nombre: string;
+  total: number;
+  porcentaje: string;
+  porcentajeValor: number;
+};
+
 @Component({
   selector: 'cf-admin-metricas',
   imports: [],
@@ -38,9 +51,15 @@ type CapacityItem = {
 export class AdminMetricasPageComponent {
   private readonly citaService = inject(CitaService);
   private readonly usuarioService = inject(UsuarioService);
+  private readonly historialClinicoService = inject(HistorialClinicoService);
+  private readonly medicamentoService = inject(MedicamentoService);
+  private readonly recetaMedicaService = inject(RecetaMedicaService);
 
   private readonly citasRequest = signal<number>(0);
   private readonly usuariosRequest = signal<number>(0);
+  private readonly historialesRequest = signal<number>(0);
+  private readonly recetasRequest = signal<number>(0);
+  private readonly medicamentosRequest = signal<number>(0);
 
   protected readonly citasResource = rxResource<Cita[] | null, number>({
     params: () => this.citasRequest(),
@@ -54,15 +73,44 @@ export class AdminMetricasPageComponent {
     stream: ({ params }) => (params ? this.usuarioService.getAll() : of(null))
   });
 
+  protected readonly historialesResource = rxResource<HistorialClinico[] | null, number>({
+    params: () => this.historialesRequest(),
+    defaultValue: null,
+    stream: ({ params }) => (params ? this.historialClinicoService.getAll() : of(null))
+  });
+
+  protected readonly recetasResource = rxResource<RecetaMedica[] | null, number>({
+    params: () => this.recetasRequest(),
+    defaultValue: null,
+    stream: ({ params }) => (params ? this.recetaMedicaService.getAll() : of(null))
+  });
+
+  protected readonly medicamentosResource = rxResource<Medicamento[] | null, number>({
+    params: () => this.medicamentosRequest(),
+    defaultValue: null,
+    stream: ({ params }) => (params ? this.medicamentoService.getAll() : of(null))
+  });
+
   protected readonly isLoading = computed(
-    () => this.citasResource.isLoading() || this.usuariosResource.isLoading()
+    () =>
+      this.citasResource.isLoading() ||
+      this.usuariosResource.isLoading() ||
+      this.historialesResource.isLoading() ||
+      this.recetasResource.isLoading() ||
+      this.medicamentosResource.isLoading()
   );
 
   protected readonly citas = computed(() => this.citasResource.value() ?? []);
   protected readonly usuarios = computed(() => this.usuariosResource.value() ?? []);
+  protected readonly historiales = computed(() => this.historialesResource.value() ?? []);
+  protected readonly recetas = computed(() => this.recetasResource.value() ?? []);
+  protected readonly medicamentos = computed(() => this.medicamentosResource.value() ?? []);
 
   protected readonly totalCitas = computed(() => this.citas().length);
   protected readonly totalUsuarios = computed(() => this.usuarios().length);
+  protected readonly totalHistoriales = computed(() => this.historiales().length);
+  protected readonly totalRecetas = computed(() => this.recetas().length);
+  protected readonly totalMedicamentos = computed(() => this.medicamentos().length);
   protected readonly totalPacientes = computed(() => this.countUsuariosByRole('paciente'));
   protected readonly totalMedicos = computed(() => this.countUsuariosByRole('medico'));
   protected readonly totalAdmins = computed(() => this.countUsuariosByRole('admin'));
@@ -79,6 +127,10 @@ export class AdminMetricasPageComponent {
     const canceladas = this.citasCanceladas();
     const rechazadas = this.citasRechazadas();
     const noCompletadas = canceladas + rechazadas;
+    const totalHistoriales = this.totalHistoriales();
+    const totalRecetas = this.totalRecetas();
+    const totalMedicamentos = this.totalMedicamentos();
+    const recetasPromedio = totalHistoriales ? this.roundToOne(totalRecetas / totalHistoriales) : '0';
 
     const confirmadasPct = this.formatPercent(confirmadas, totalCitas);
     const pendientesPct = this.formatPercent(pendientes, totalCitas);
@@ -91,6 +143,20 @@ export class AdminMetricasPageComponent {
         delta: `${confirmadasPct} confirmadas`,
         trend: confirmadas >= noCompletadas ? 'up' : 'down',
         helper: 'Estado general del servicio'
+      },
+      {
+        label: 'Historiales clinicos',
+        value: this.formatCount(totalHistoriales),
+        delta: `${recetasPromedio} recetas por historial`,
+        trend: totalHistoriales > 0 ? 'up' : 'down',
+        helper: 'Seguimiento clinico registrado'
+      },
+      {
+        label: 'Recetas emitidas',
+        value: this.formatCount(totalRecetas),
+        delta: `${this.formatCount(totalMedicamentos)} medicamentos activos`,
+        trend: totalRecetas > 0 ? 'up' : 'down',
+        helper: 'Prescripciones generadas'
       },
       {
         label: 'Citas pendientes',
@@ -107,11 +173,11 @@ export class AdminMetricasPageComponent {
         helper: 'Canceladas o rechazadas'
       },
       {
-        label: 'Usuarios registrados',
-        value: this.formatCount(this.totalUsuarios()),
-        delta: `${this.totalMedicos()} medicos · ${this.totalPacientes()} pacientes`,
-        trend: this.totalUsuarios() > 0 ? 'up' : 'down',
-        helper: 'Cuentas con acceso activo'
+        label: 'Medicamentos activos',
+        value: this.formatCount(totalMedicamentos),
+        delta: `${this.formatPercent(totalMedicamentos, totalRecetas)} con recetas`,
+        trend: totalMedicamentos > 0 ? 'up' : 'down',
+        helper: 'Catalogo disponible'
       }
     ];
   });
@@ -172,6 +238,36 @@ export class AdminMetricasPageComponent {
     ];
   });
 
+  protected readonly topMedicamentos = computed<TopMedicamento[]>(() => {
+    const recetas = this.recetas();
+    const totalRecetas = recetas.length;
+    if (!totalRecetas) {
+      return [];
+    }
+
+    const catalog = this.buildMedicamentoCatalog(this.medicamentos());
+    const counts = new Map<number, number>();
+
+    for (const receta of recetas) {
+      const medicamentoId = this.resolveRecetaMedicamentoId(receta);
+      if (!medicamentoId) {
+        continue;
+      }
+
+      counts.set(medicamentoId, (counts.get(medicamentoId) ?? 0) + 1);
+    }
+
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([medicamentoId, total]) => ({
+        nombre: catalog.get(medicamentoId)?.nombre ?? `Medicamento #${medicamentoId}`,
+        total,
+        porcentaje: this.formatPercent(total, totalRecetas),
+        porcentajeValor: this.percent(total, totalRecetas)
+      }));
+  });
+
   protected readonly insights = computed<string[]>(() => {
     const insights: string[] = [];
     const totalCitas = this.totalCitas();
@@ -180,6 +276,10 @@ export class AdminMetricasPageComponent {
     const canceladas = this.citasCanceladas();
     const rechazadas = this.citasRechazadas();
     const totalMedicos = this.totalMedicos();
+    const totalHistoriales = this.totalHistoriales();
+    const totalRecetas = this.totalRecetas();
+    const totalMedicamentos = this.totalMedicamentos();
+    const topMedicamentos = this.topMedicamentos();
 
     if (totalCitas === 0) {
       insights.push('Aun no hay citas registradas para calcular indicadores.');
@@ -203,17 +303,39 @@ export class AdminMetricasPageComponent {
       insights.push('No hay usuarios registrados todavia.');
     }
 
+    if (totalHistoriales > 0) {
+      const promedioRecetas = this.roundToOne(totalRecetas / totalHistoriales);
+      insights.push(`Promedio de ${promedioRecetas} recetas por historial clinico.`);
+    }
+
+    if (topMedicamentos.length) {
+      const top = topMedicamentos[0];
+      insights.push(`Medicamento mas recetado: ${top.nombre} (${top.total} recetas).`);
+    }
+
+    if (totalMedicamentos === 0) {
+      insights.push('No hay medicamentos cargados en el catalogo.');
+    }
+
     return insights.length ? insights : ['No hay informacion suficiente para generar insights.'];
   });
 
   protected readonly errorMessage = computed(() => {
-    const error = this.citasResource.error() ?? this.usuariosResource.error();
+    const error =
+      this.citasResource.error() ??
+      this.usuariosResource.error() ??
+      this.historialesResource.error() ??
+      this.recetasResource.error() ??
+      this.medicamentosResource.error();
     return error ? this.getErrorMessage(error) : null;
   });
 
   private readonly initEffect = effect(() => {
     this.citasRequest.set(Date.now());
     this.usuariosRequest.set(Date.now());
+    this.historialesRequest.set(Date.now());
+    this.recetasRequest.set(Date.now());
+    this.medicamentosRequest.set(Date.now());
   });
 
   private countUsuariosByRole(role: UserRole): number {
@@ -222,6 +344,25 @@ export class AdminMetricasPageComponent {
 
   private countCitasByEstado(estado: CitaEstado): number {
     return this.citas().filter((cita) => cita.estado === estado).length;
+  }
+
+  private buildMedicamentoCatalog(medicamentos: Medicamento[]): Map<number, Medicamento> {
+    const catalog = new Map<number, Medicamento>();
+    for (const medicamento of medicamentos) {
+      const id = this.resolveMedicamentoId(medicamento);
+      if (id) {
+        catalog.set(id, medicamento);
+      }
+    }
+    return catalog;
+  }
+
+  private resolveMedicamentoId(medicamento: Medicamento): number | null {
+    return medicamento.id ?? medicamento.id_medicamento ?? null;
+  }
+
+  private resolveRecetaMedicamentoId(receta: RecetaMedica): number | null {
+    return receta.id_medicamento ?? receta.medicamento_id ?? null;
   }
 
   private percent(part: number, total: number): number {

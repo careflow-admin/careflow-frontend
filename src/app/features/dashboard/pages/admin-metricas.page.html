@@ -9,7 +9,7 @@
         @if (isLoading()) {
           Sincronizando datos...
         } @else {
-          {{ totalCitas() }} citas · {{ totalUsuarios() }} usuarios
+          {{ totalCitas() }} citas · {{ totalUsuarios() }} usuarios · {{ totalHistoriales() }} historiales
         }
       </div>
     </div>
@@ -26,7 +26,7 @@
       Cargando metricas reales...
     </div>
   } @else {
-    <section class="grid gap-4 lg:grid-cols-4">
+    <section class="grid gap-4 lg:grid-cols-3">
       @for (kpi of kpis(); track kpi.label) {
         <article class="rounded-2xl border border-slate-200 bg-white p-5">
           <p class="text-xs uppercase tracking-[0.2em] text-slate-400">{{ kpi.label }}</p>
@@ -92,6 +92,38 @@
           }
         </div>
       </div>
+    </section>
+
+    <section class="rounded-2xl border border-slate-200 bg-white p-5">
+      <div>
+        <p class="text-sm font-semibold text-slate-900">Medicamentos mas recetados</p>
+        <p class="text-xs text-slate-500">Top 3 segun volumen de prescripciones.</p>
+      </div>
+
+      @if (!topMedicamentos().length) {
+        <p class="mt-4 text-sm text-slate-500">No hay recetas suficientes para calcular.</p>
+      } @else {
+        <div class="mt-4 space-y-4">
+          @for (item of topMedicamentos(); track item.nombre) {
+            <div>
+              <div class="flex items-center justify-between text-sm">
+                <span class="font-semibold text-slate-900">{{ item.nombre }}</span>
+                <span class="text-slate-500">{{ item.porcentaje }}</span>
+              </div>
+              <div
+                class="mt-2 h-2 rounded-full bg-slate-100"
+                role="progressbar"
+                [attr.aria-valuenow]="item.porcentajeValor"
+                aria-valuemin="0"
+                aria-valuemax="100"
+              >
+                <div class="h-2 rounded-full bg-slate-900" [style.width.%]="item.porcentajeValor"></div>
+              </div>
+              <p class="mt-2 text-xs text-slate-500">{{ item.total }} recetas</p>
+            </div>
+          }
+        </div>
+      }
     </section>
 
     <section class="rounded-2xl border border-slate-200 bg-white p-5">
