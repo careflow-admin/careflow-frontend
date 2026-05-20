@@ -84,6 +84,11 @@ export class DashboardShellComponent {
           label: 'Agenda',
           description: 'Citas del dia',
           route: '/dashboard/doctor'
+        },
+        {
+          label: 'Historial clinico',
+          description: 'Recetas y seguimiento',
+          route: '/dashboard/doctor/historial'
         }
       ];
     }
